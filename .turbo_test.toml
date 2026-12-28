@@ -30,7 +30,11 @@ cp .env.ci .env
 php artisan key:generate --force
 npm run build
 mkdir -p vendor/laravel/dusk/bin
+command -v chromedriver
+chromedriver --version
 ln -sf "$(command -v chromedriver)" vendor/laravel/dusk/bin/chromedriver-linux
+nohup chromedriver --port=9515 > storage/logs/chromedriver.log 2>&1 < /dev/null &
+timeout 30 bash -c 'until curl --silent --output /dev/null http://localhost:9515/status; do sleep 1; done'
 nohup php artisan serve --host 127.0.0.1 --port 8000 --no-reload > storage/logs/serve.log 2>&1 < /dev/null &
 timeout 60 bash -c 'until curl --silent --output /dev/null http://127.0.0.1:8000; do sleep 1; done'
 '''
