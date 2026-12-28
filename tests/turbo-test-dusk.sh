@@ -15,7 +15,15 @@ start() {
   fi
 }
 
+echo "$*" >>/tmp/diag-files.log
+echo "DIAG $(hostname): file $(wc -l </tmp/diag-files.log) on this machine; before start:"
+pgrep -af 'chromedriver --port|artisan serve' || echo "DIAG none running"
+
 start chromedriver http://127.0.0.1:9515/status chromedriver --port=9515
 start server http://127.0.0.1:8000 php artisan serve --host 127.0.0.1 --port 8000 --no-reload
 
-exec php artisan dusk "$@"
+echo "DIAG after start:"
+pgrep -af 'chromedriver --port|artisan serve'
+php artisan dusk "$@" >/dev/null 2>&1
+echo "DIAG dusk exit $?; failing on purpose so the check shows this log"
+exit 1
