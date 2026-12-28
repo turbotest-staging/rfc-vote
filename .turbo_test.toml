@@ -4,33 +4,29 @@ APP_URL = "http://127.0.0.1:8000"
 DB_CONNECTION = "mysql"
 DB_HOST = "127.0.0.1"
 DB_PORT = 3306
-DB_DATABASE = "rfc_vote"
+DB_DATABASE = "app_test"
 DB_USERNAME = "root"
 DB_PASSWORD = ""
-MAIL_MAILER = "log"
-DUSK_FAKE_NOTIFICATIONS = true
-PUPPETEER_SKIP_DOWNLOAD = true
 
 [base_image]
 commands = '''
 sudo apt-get update
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php8.3-cli php8.3-mysql php8.3-sqlite3 php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip php8.3-bcmath php8.3-intl php8.3-gd php8.3-imagick unzip composer
-mise use --global node@18
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip php8.3-bcmath php8.3-intl unzip composer
+mise use --global node@22
 docker run --detach --name mysql --restart always --publish 127.0.0.1:3306:3306 --env MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
-timeout 120 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --user root --silent; do sleep 1; done'
+timeout 180 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --silent; do sleep 1; done'
 '''
 
 [before_test_run]
 commands = '''
-timeout 120 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --user root --silent; do sleep 1; done'
-docker exec mysql mysql --user root -e 'CREATE DATABASE IF NOT EXISTS `rfc_vote` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;'
+timeout 180 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --silent; do sleep 1; done'
+docker exec mysql mysql --user root -e 'CREATE DATABASE IF NOT EXISTS app_test'
 composer install --no-interaction --no-progress
 npm ci
-cp .env.ci .env
-php artisan key:generate --force
 npm run build
+cp .env.example .env
+php artisan key:generate --force
 mkdir -p vendor/laravel/dusk/bin
-chromedriver --version
 ln -sf "$(command -v chromedriver)" vendor/laravel/dusk/bin/chromedriver-linux
 '''
 
