@@ -19,15 +19,22 @@ timeout 180 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --
 
 [before_test_run]
 commands = '''
+echo "DIAG setup start $(date +%T), uptime $(cut -d' ' -f1 /proc/uptime)s"
 timeout 180 bash -c 'until docker exec mysql mysqladmin ping --host 127.0.0.1 --silent; do sleep 1; done'
+echo "DIAG mysql up $(date +%T)"
 docker exec mysql mysql --user root -e 'CREATE DATABASE IF NOT EXISTS app_test'
-composer install --no-interaction --no-progress
-npm ci
-npm run build
+composer install --no-interaction --no-progress --quiet
+echo "DIAG composer done $(date +%T)"
+npm ci --silent
+echo "DIAG npm ci done $(date +%T)"
+npm run build --silent >/dev/null
+echo "DIAG build done $(date +%T)"
 cp .env.example .env
 php artisan key:generate --force
 mkdir -p vendor/laravel/dusk/bin
 ln -sf "$(command -v chromedriver)" vendor/laravel/dusk/bin/chromedriver-linux
+echo "DIAG setup end $(date +%T); failing on purpose so the check shows this log"
+false
 '''
 
 [test_run.default]
